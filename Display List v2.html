@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for elements not easily handled by Tailwind classes */
+        body {
+            background-color: #f7fafc;
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <div class="container mx-auto p-8">
+        <header class="flex justify-between items-center mb-8">
+            <h1 class="text-3xl font-bold">Document Tracker</h1>
+            <div>
+                <input type="file" id="csv-file-input" accept=".csv" hidden>
+                <button id="import-btn" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-lg transition duration-200">
+                    Import CSV
+                </button>
+            </div>
+        </header>
+
+        <div class="bg-white p-6 rounded-2xl shadow-lg overflow-x-auto">
+            <table class="w-full text-sm text-left text-gray-500">
+                <thead class="text-xs text-gray-700 uppercase bg-gray-50">
+                    <tr>
+                        <th scope="col" class="px-6 py-3">Document Name</th>
+                        <th scope="col" class="px-6 py-3">Document Link</th>
+                        <th scope="col" class="px-6 py-3">Support Requested</th>
+                        <th scope="col" class="px-6 py-3">Support Received</th>
+                        <th scope="col" class="px-6 py-3">Approval Requested</th>
+                        <th scope="col" class="px-6 py-3">Approved</th>
+                    </tr>
+                </thead>
+                <tbody id="document-table-body">
+                    </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const importButton = document.getElementById('import-btn');
+            const fileInput = document.getElementById('csv-file-input');
+            const tableBody = document.getElementById('document-table-body');
+
+            // --- Initial Data ---
+            const initialCsvData = `"Document Name","Document Link","Supporters","Support Received","Approval Requested","Approved"
+"Project Phoenix Proposal","View Document","Carol; Dave","Carol","Yes","Approval Pending"
+"Q3 Marketing Budget","View Document","Alice; Bob; Eve","Alice; Eve","Yes","Approval Pending"
+"New Hire Onboarding","View Document","Frank; Grace; Heidi","Frank; Grace; Heidi","Yes","Approved"`;
+            
+            // --- Core Functions ---
+
+            /**
+             * Renders the list of documents in the table.
+             * @param {Array<Object>} documents - An array of document objects.
+             */
+            function renderDocuments(documents) {
+                tableBody.innerHTML = ''; // Clear existing table body
+
+                if (documents.length === 0) {
+                    tableBody.innerHTML = '<tr><td colspan="6" class="text-center p-6">No documents to display. Import a CSV file to get started.</td></tr>';
+                    return;
+                }
+
+                documents.forEach(doc => {
+                    const row = document.createElement('tr');
+                    // Added Tailwind classes for styling the table rows
+                    row.className = 'bg-white border-b hover:bg-gray-50';
+                    
+                    row.innerHTML = `
+                        <td class="px-6 py-4 font-medium text-gray-900 whitespace-nowrap">${doc["Document Name"]}</td>
+                        <td class="px-6 py-4">${doc["Document Link"]}</td>
+                        <td class="px-6 py-4">${doc["Supporters"]}</td>
+                        <td class="px-6 py-4">${doc["Support Received"]}</td>
+                        <td class="px-6 py-4">${doc["Approval Requested"]}</td>
+                        <td class="px-6 py-4">${doc["Approved"]}</td>
+                    `;
+                    tableBody.appendChild(row);
+                });
+            }
+
+            /**
+             * Parses raw CSV text into an array of objects.
+             * @param {string} csvText - The raw CSV string.
+             * @returns {Array<Object>}
+             */
+            function parseCSV(csvText) {
+                const lines = csvText.trim().split('\n');
+                const headers = lines[0].split(',').map(h => h.trim().replace(/"/g, ''));
+                const data = [];
+
+                for (let i = 1; i < lines.length; i++) {
+                    // This regex handles comma-separated values, including those in quotes
+                    const values = lines[i].match(/(".*?"|[^",]+)(?=\s*,|\s*$)/g) || [];
+                    if (values.length !== headers.length) continue;
+
+                    const entry = {};
+                    for (let j = 0; j < headers.length; j++) {
+                        entry[headers[j]] = values[j].replace(/"/g, '').trim();
+                    }
+                    data.push(entry);
+                }
+                return data;
+            }
+
+            // --- Event Listeners ---
+            
+            importButton.addEventListener('click', () => {
+                fileInput.click();
+            });
+
+            fileInput.addEventListener('change', (event) => {
+                const file = event.target.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const text = e.target.result;
+                    const data = parseCSV(text);
+                    renderDocuments(data);
+                };
+                reader.onerror = () => {
+                    alert('Error reading file.');
+                };
+                reader.readAsText(file);
+                
+                fileInput.value = ''; // Reset input to allow re-uploading the same file
+            });
+
+            // --- Initial Load ---
+            renderDocuments(parseCSV(initialCsvData));
+        });
+    </script>
+</body>
+</html>
