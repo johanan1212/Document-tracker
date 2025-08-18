@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EGD Document Approval Tracker</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Feather Icons for UI icons -->
+    <script src="https://unpkg.com/feather-icons"></script>
+
+    <style>
+        /* Custom styles for the app */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6; /* A light gray background */
+        }
+        /* Custom scrollbar for better aesthetics */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+    </style>
+</head>
+<body class="antialiased text-gray-800">
+
+    <div class="container mx-auto p-4 sm:p-6 lg:p-8">
+        <!-- Header Section -->
+        <header class="mb-8 text-center">
+            <h1 class="text-3xl sm:text-4xl font-bold text-gray-900">EGD Document Approval Tracker</h1>
+            <p class="mt-2 text-md text-gray-600">View the approval status of EGD documents prior to loading in the Technical Library.</p>
+        </header>
+
+        <!-- List View -->
+        <div>
+            <div class="bg-white p-6 rounded-2xl shadow-lg overflow-x-auto">
+                <!-- Filter Controls -->
+                <div class="mb-4">
+                    <div class="flex justify-between items-center mb-4">
+                        <div class="flex items-center gap-2">
+                            <button id="toggle-filters-btn" class="bg-gray-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 transition flex items-center gap-2">
+                                <i data-feather="filter" class="w-4 h-4"></i>
+                                <span>Toggle Filters</span>
+                            </button>
+                            <button id="clear-filters-btn" class="bg-orange-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-orange-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500 transition flex items-center gap-2">
+                                <i data-feather="x-circle" class="w-4 h-4"></i>
+                                <span>Clear Filters</span>
+                            </button>
+                        </div>
+                        <div class="flex gap-2">
+                            <input type="file" id="import-csv-input" class="hidden" accept=".csv">
+                            <button id="import-csv-btn" class="bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition flex items-center gap-2">
+                                <i data-feather="upload" class="w-4 h-4"></i>
+                                <span>Import from CSV</span>
+                            </button>
+                            <button id="export-csv-btn" class="bg-green-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition flex items-center gap-2">
+                                <i data-feather="download" class="w-4 h-4"></i>
+                                <span>Export to CSV</span>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Filter Row -->
+                    <div id="filter-row" class="hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-2 p-4 bg-gray-50 rounded-lg">
+                        <div>
+                            <label for="filter-document-name" class="block text-xs font-medium text-gray-700 mb-1">Document Name</label>
+                            <input type="text" id="filter-document-name" placeholder="Filter..." class="w-full p-2 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                        <div>
+                            <label for="filter-document-link" class="block text-xs font-medium text-gray-700 mb-1">Document Link</label>
+                            <input type="text" id="filter-document-link" placeholder="Filter..." class="w-full p-2 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                        <div>
+                            <label for="filter-support-requested" class="block text-xs font-medium text-gray-700 mb-1">Support Requested</label>
+                            <input type="text" id="filter-support-requested" placeholder="Filter..." class="w-full p-2 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                        <div>
+                            <label for="filter-support-received" class="block text-xs font-medium text-gray-700 mb-1">Support Received</label>
+                            <input type="text" id="filter-support-received" placeholder="Filter..." class="w-full p-2 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                        <div>
+                            <label for="filter-approval-requested" class="block text-xs font-medium text-gray-700 mb-1">Approval Requested</label>
+                            <select id="filter-approval-requested" class="w-full p-2 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                <option value="">All</option>
+                                <option value="Yes">Yes</option>
+                                <option value="No">No</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="filter-approved" class="block text-xs font-medium text-gray-700 mb-1">Approved</label>
+                            <select id="filter-approved" class="w-full p-2 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                <option value="">All</option>
+                                <option value="Approved">Approved</option>
+                                <option value="Rejected">Rejected</option>
+                                <option value="Approval Pending">Approval Pending</option>
+                                <option value="N/A">N/A</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <table class="w-full text-sm text-left text-gray-500">
+                    <thead class="text-xs text-gray-700 uppercase bg-gray-50">
+                        <tr>
+                            <th scope="col" class="px-6 py-3">Document Name</th>
+                            <th scope="col" class="px-6 py-3">Hyperlink</th>
+                            <th scope="col" class="px-6 py-3">Support Requested</th>
+                            <th scope="col" class="px-6 py-3">Support Received</th>
+                            <th scope="col" class="px-6 py-3">Approval Requested</th>
+                            <th scope="col" class="px-6 py-3">Approved</th>
+                        </tr>
+                    </thead>
+                    <tbody id="document-table-body">
+                        <!-- Table rows will be dynamically inserted here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            feather.replace();
+
+            // --- DOM ELEMENT REFERENCES ---
+            const documentTableBody = document.getElementById('document-table-body');
+            const exportCsvBtn = document.getElementById('export-csv-btn');
+            const importCsvBtn = document.getElementById('import-csv-btn');
+            const importCsvInput = document.getElementById('import-csv-input');
+            const toggleFiltersBtn = document.getElementById('toggle-filters-btn');
+            const clearFiltersBtn = document.getElementById('clear-filters-btn');
+            const filterRow = document.getElementById('filter-row');
+
+            // Filter inputs
+            const filterDocumentName = document.getElementById('filter-document-name');
+            const filterDocumentLink = document.getElementById('filter-document-link');
+            const filterSupportRequested = document.getElementById('filter-support-requested');
+            const filterSupportReceived = document.getElementById('filter-support-received');
+            const filterApprovalRequested = document.getElementById('filter-approval-requested');
+            const filterApproved = document.getElementById('filter-approved');
+
+            // --- DATA STORAGE ---
+            let allDocuments = []; // Store all documents for filtering
+
+            // --- Initial Data ---
+            const initialCsvData = `"Document Name","Document Link","Support Requested","Support Received","Approval Requested","Approved"
+                                    "Authorisation for network access and operating (EBZB36)","https://collaborate.capetown.gov.za/sites/EAMTL/Technical%20Document%20Library/Management%20of%20Authorisation%20for%20Network%20Access%20and%20Operating%20Jun24%20(EBZB36)-24062024.pdf",,"Orren Groenewaldt; Roadwell Mpongo; Simphiwe Ndzuzo","Yes","Approved"
+"LV Operating Procedure (EBZC53)","https://collaborate.capetown.gov.za/sites/cteam/EAM%20Collaboration%20Documents/LV%20Safe%20work/LV%20Operating%20Procedure%20EBZC53%20(Rev%200).docx?d=w532dbd4db1b84edfb66a11cc93878883",Orren Groenewaldt; Roadwell Mpongo; Simphiwe Ndzuzo,"","No","N/A"
+"LV Operating Regulations (EE8325)","https://collaborate.capetown.gov.za/sites/cteam/EAM%20Collaboration%20Documents/LV%20Safe%20work/LV%20Operating%20Regulations%20EEB325%20(Rev%201).docx?d=wdb90df3492d541f1b31335571da85ba6",Orren Groenewaldt; Roadwell Mpongo; Simphiwe Ndzuzo,"","No","N/A"
+"Standard operating procedures for personal protective equipment (E8ZC88)","https://collaborate.capetown.gov.za/sites/cteam/EAM%20Collaboration%20Documents/PPE%20Schedule/STANDARD%20OPERATING%20PROCEDURES%20FOR%20PERSONAL%20PROTECTIVE%20EQUIPMENT%20(EBZC88).docx?d=wef4f10eb4cfa4c319c94a6b496cdf7be",Orren Groenewaldt; Roadwell Mpongo; Simphiwe Ndzuzo,"","No","N/A"
+"PPE Standardisation schedule","http://teamsites.capetown.gov.za/sites/cteam/EAM%20Collaboration%20Documents/PPE%20Schedule/Business%20Standard%20for%20PPE%20in%20Infrastructure%20Operations%20(EBZA248).docx",Orren Groenewaldt; Roadwell Mpongo; Simphiwe Ndzuzo,"","No","N/A"`;
+
+            // --- EVENT LISTENERS ---
+            exportCsvBtn.addEventListener('click', exportTableToCSV);
+            importCsvBtn.addEventListener('click', () => importCsvInput.click());
+            importCsvInput.addEventListener('change', importFromCSV);
+            
+            // Filter event listeners
+            toggleFiltersBtn.addEventListener('click', toggleFilters);
+            clearFiltersBtn.addEventListener('click', clearAllFilters);
+            
+            // Add filter event listeners for real-time filtering
+            filterDocumentName.addEventListener('input', applyFilters);
+            filterDocumentLink.addEventListener('input', applyFilters);
+            filterSupportRequested.addEventListener('input', applyFilters);
+            filterSupportReceived.addEventListener('input', applyFilters);
+            filterApprovalRequested.addEventListener('change', applyFilters);
+            filterApproved.addEventListener('change', applyFilters);
+
+            // --- CORE FUNCTIONS ---
+
+            function addTableRow(docName, docLink, supportRequested, supportReceived, approvalRequested, approved) {
+                const row = document.createElement('tr');
+                row.className = 'bg-white border-b';
+                
+                const supportRequestedHTML = supportRequested ? supportRequested.replace(/;/g, '<br>') : '';
+                const supportReceivedHTML = supportReceived ? supportReceived.replace(/;/g, '<br>') : '';
+
+                row.innerHTML = `
+                    <td class="px-6 py-4 font-medium text-gray-900 whitespace-nowrap align-top">${docName}</td>
+                    <td class="px-6 py-4 align-top">
+                        <a href="${docLink}" class="text-blue-600 hover:underline text-sm break-all" target="_blank" rel="noopener noreferrer">Link</a>
+                    </td>
+                    <td class="px-6 py-4 align-top">${supportRequestedHTML}</td>
+                    <td class="px-6 py-4 align-top">${supportReceivedHTML}</td>
+                    <td class="px-6 py-4 align-top">${approvalRequested || 'No'}</td>
+                    <td class="px-6 py-4 align-top">${approved || 'N/A'}</td>
+                `;
+                documentTableBody.appendChild(row);
+            }
+
+            function clearTable() {
+                documentTableBody.innerHTML = '';
+            }
+
+            function renderDocuments(documents) {
+                clearTable();
+
+                if (documents.length === 0) {
+                    const row = document.createElement('tr');
+                    row.innerHTML = '<td colspan="6" class="text-center p-6 text-gray-500">No documents to display. Import a CSV file to get started.</td>';
+                    documentTableBody.appendChild(row);
+                    return;
+                }
+
+                documents.forEach(doc => {
+                    addTableRow(
+                        doc["Document Name"] || '',
+                        doc["Document Link"] || '#',
+                        doc["Support Requested"] || '',
+                        doc["Support Received"] || '',
+                        doc["Approval Requested"] || 'No',
+                        doc["Approved"] || 'N/A'
+                    );
+                });
+            }
+
+            // --- FILTER FUNCTIONS ---
+            
+            function toggleFilters() {
+                const isHidden = filterRow.classList.contains('hidden');
+                if (isHidden) {
+                    filterRow.classList.remove('hidden');
+                } else {
+                    filterRow.classList.add('hidden');
+                }
+            }
+            
+            function clearAllFilters() {
+                filterDocumentName.value = '';
+                filterDocumentLink.value = '';
+                filterSupportRequested.value = '';
+                filterSupportReceived.value = '';
+                filterApprovalRequested.value = '';
+                filterApproved.value = '';
+                applyFilters();
+            }
+            
+            function applyFilters() {
+                const filters = {
+                    documentName: filterDocumentName.value.toLowerCase().trim(),
+                    documentLink: filterDocumentLink.value.toLowerCase().trim(),
+                    supportRequested: filterSupportRequested.value.toLowerCase().trim(),
+                    supportReceived: filterSupportReceived.value.toLowerCase().trim(),
+                    approvalRequested: filterApprovalRequested.value.trim(),
+                    approved: filterApproved.value.trim()
+                };
+
+                const filteredDocuments = allDocuments.filter(doc => {
+                    // Document Name filter
+                    if (filters.documentName && 
+                        !doc["Document Name"].toLowerCase().includes(filters.documentName)) {
+                        return false;
+                    }
+                    
+                    // Document Link filter
+                    if (filters.documentLink && 
+                        !doc["Document Link"].toLowerCase().includes(filters.documentLink)) {
+                        return false;
+                    }
+                    
+                    // Support Requested filter
+                    if (filters.supportRequested && 
+                        !doc["Support Requested"].toLowerCase().includes(filters.supportRequested)) {
+                        return false;
+                    }
+                    
+                    // Support Received filter
+                    if (filters.supportReceived && 
+                        !doc["Support Received"].toLowerCase().includes(filters.supportReceived)) {
+                        return false;
+                    }
+                    
+                    // Approval Requested filter (exact match)
+                    if (filters.approvalRequested && 
+                        doc["Approval Requested"] !== filters.approvalRequested) {
+                        return false;
+                    }
+                    
+                    // Approved filter (exact match)
+                    if (filters.approved && 
+                        doc["Approved"] !== filters.approved) {
+                        return false;
+                    }
+                    
+                    return true;
+                });
+
+                renderDocuments(filteredDocuments);
+            }
+
+            function exportTableToCSV() {
+                const table = document.querySelector("table");
+                let csv = [];
+
+                const headers = [];
+                table.querySelectorAll("thead th").forEach(header => {
+                    headers.push(`"${header.textContent.trim()}"`);
+                });
+                csv.push(headers.join(','));
+
+                table.querySelectorAll("tbody tr").forEach(row => {
+                    const rowData = [];
+                    row.querySelectorAll("td").forEach(cell => {
+                        let cellText = cell.innerText.trim().replace(/\n/g, '; ');
+                        rowData.push(`"${cellText}"`);
+                    });
+                    csv.push(rowData.join(','));
+                });
+
+                const date = new Date().toISOString().split('T')[0];
+                const filename = `document-approvals-${date}.csv`;
+                downloadCSV(csv.join('\n'), filename);
+            }
+            
+            function parseCSV(text) {
+                const lines = [];
+                const rows = text.split('\n');
+                
+                for (let i = 0; i < rows.length; i++) {
+                    const row = rows[i].trim();
+                    if (!row) continue;
+                    
+                    const cells = [];
+                    let current = '';
+                    let inQuotes = false;
+                    
+                    for (let j = 0; j < row.length; j++) {
+                        const char = row[j];
+                        
+                        if (char === '"') {
+                            if (inQuotes && row[j + 1] === '"') {
+                                // Handle escaped quotes
+                                current += '"';
+                                j++; // Skip next quote
+                            } else {
+                                inQuotes = !inQuotes;
+                            }
+                        } else if (char === ',' && !inQuotes) {
+                            cells.push(current.trim());
+                            current = '';
+                        } else {
+                            current += char;
+                        }
+                    }
+                    
+                    // Add the last cell
+                    cells.push(current.trim());
+                    lines.push(cells);
+                }
+                
+                return lines;
+            }
+            
+            function importFromCSV(event) {
+                const file = event.target.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const text = e.target.result;
+                    const rows = parseCSV(text);
+                    
+                    // Skip header row and convert to objects
+                    const headers = rows[0] || [];
+                    const dataRows = rows.slice(1);
+                    
+                    const documents = dataRows.map(row => {
+                        const doc = {};
+                        headers.forEach((header, index) => {
+                            doc[header] = row[index] || '';
+                        });
+                        return doc;
+                    }).filter(doc => doc["Document Name"] && doc["Document Name"].trim() !== '');
+                    
+                    // Store all documents and render them
+                    allDocuments = documents;
+                    renderDocuments(documents);
+                    clearAllFilters(); // Clear any existing filters
+                    event.target.value = ''; // Reset file input
+                };
+                reader.readAsText(file);
+            }
+
+            function downloadCSV(csv, filename) {
+                const csvFile = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+                const downloadLink = document.createElement("a");
+                
+                downloadLink.download = filename;
+                downloadLink.href = window.URL.createObjectURL(csvFile);
+                downloadLink.style.display = "none";
+                
+                document.body.appendChild(downloadLink);
+                downloadLink.click();
+                document.body.removeChild(downloadLink);
+            }
+
+            // --- INITIAL LOAD ---
+            const initialRows = parseCSV(initialCsvData);
+            const headers = initialRows[0] || [];
+            const dataRows = initialRows.slice(1);
+            
+            const initialDocuments = dataRows.map(row => {
+                const doc = {};
+                headers.forEach((header, index) => {
+                    doc[header] = row[index] || '';
+                });
+                return doc;
+            });
+            
+            // Store all documents and render them
+            allDocuments = initialDocuments;
+            renderDocuments(initialDocuments);
+            feather.replace();
+        });
+    </script>
+
+</body>
+</html>
